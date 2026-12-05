@@ -1,0 +1,255 @@
+@import "tailwindcss";
+
+/* ── Google Material 3 · Green Tonal (Light) ─────────────────────────── */
+:root {
+  --m3-primary: #256a44;
+  --m3-on-primary: #ffffff;
+  --m3-primary-container: #8fd6a8;
+  --m3-on-primary-container: #00210f;
+  --m3-secondary: #4c6355;
+  --m3-on-secondary: #ffffff;
+  --m3-secondary-container: #cfe9d5;
+  --m3-on-secondary-container: #0a2013;
+  --m3-tertiary: #3a646d;
+  --m3-on-tertiary: #ffffff;
+  --m3-tertiary-container: #bce9f3;
+  --m3-on-tertiary-container: #001f25;
+  --m3-error: #ba1a1a;
+  --m3-on-error: #ffffff;
+  --m3-error-container: #ffdad6;
+  --m3-on-error-container: #410002;
+  --m3-background: #f7fbf3;
+  --m3-on-background: #191c18;
+  --m3-surface: #f7fbf3;
+  --m3-on-surface: #191c18;
+  --m3-surface-variant: #dee6db;
+  --m3-on-surface-variant: #424940;
+  --m3-outline: #727970;
+  --m3-outline-variant: #c2c9bf;
+  --m3-surface-container: #ebf1e7;
+  --m3-surface-container-low: #f1f6ed;
+  --m3-surface-container-high: #e5ebe1;
+  --m3-surface-container-highest: #dfe6db;
+  --m3-inverse-surface: #2e322c;
+  --m3-inverse-on-surface: #f0f1eb;
+  --m3-inverse-primary: #9fdcb4;
+  --m3-surface-tint: #256a44;
+}
+
+@layer base {
+  :root {
+    --font-display: 'Google Sans', 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-sans: 'Roboto Flex', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-dots: 'Codystar', 'Roboto Flex', sans-serif;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans);
+    color: var(--m3-on-surface);
+    background: var(--m3-background);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+.font-dots {
+  font-family: var(--font-dots);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  -webkit-text-stroke: 0.45px currentColor;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard-shell {
+  min-height: 100vh;
+  width: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+@media (min-width: 1280px) and (min-height: 820px) {
+  .dashboard-shell {
+    height: 100vh;
+    overflow: hidden;
+  }
+}
+
+/* Warm sage-ivory-stone ambient dashboard background matching reference */
+.flowos-canvas-bg {
+  background-color: #efefe9;
+  background-image:
+    radial-gradient(ellipse 68% 42% at 62% -4%, rgba(214, 222, 189, 0.72) 0%, rgba(214, 222, 189, 0) 68%),
+    radial-gradient(ellipse 55% 45% at 14% 8%, rgba(235, 227, 200, 0.85) 0%, rgba(235, 227, 200, 0) 70%),
+    radial-gradient(ellipse 50% 45% at 92% 18%, rgba(232, 225, 203, 0.65) 0%, rgba(232, 225, 203, 0) 72%),
+    radial-gradient(ellipse 65% 50% at 45% 46%, rgba(250, 250, 247, 0.92) 0%, rgba(242, 241, 236, 0.35) 75%),
+    linear-gradient(180deg, #eae8dc 0%, #efefe9 42%, #e6e7e1 100%);
+}
+
+/* Soft M3 surface glass without backdrop-filter over WebGL */
+.glass-surface {
+  background: color-mix(in srgb, var(--m3-surface) 78%, white);
+  border: 1px solid var(--m3-outline-variant);
+  box-shadow: 0 2px 10px rgba(24, 28, 22, 0.035);
+}
+
+.glass-surface-strong {
+  background: color-mix(in srgb, var(--m3-surface) 90%, white);
+  border: 1px solid var(--m3-outline-variant);
+  box-shadow: 0 12px 32px rgba(24, 28, 22, 0.055);
+}
+
+/* Production Overview M3 primary-to-secondary gradient */
+.production-card-bg {
+  background:
+    radial-gradient(110% 85% at 22% 12%, var(--m3-primary) 0%, color-mix(in srgb, var(--m3-primary) 92%, white) 34%, color-mix(in srgb, var(--m3-secondary-container) 55%, white) 66%, color-mix(in srgb, var(--m3-secondary) 35%, white) 100%),
+    linear-gradient(162deg, var(--m3-primary) 0%, color-mix(in srgb, var(--m3-primary-container) 60%, white) 42%, var(--m3-secondary-container) 72%, var(--m3-surface-variant) 100%);
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--m3-primary) 14%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+/* Battery Health bottom tile gradient (M3 green) */
+.battery-tile-bg {
+  background:
+    radial-gradient(95% 80% at 15% 15%, color-mix(in srgb, var(--m3-primary-container) 86%, white) 0%, color-mix(in srgb, var(--m3-primary-container) 0%, white) 75%),
+    radial-gradient(95% 80% at 85% 90%, color-mix(in srgb, var(--m3-secondary-container) 82%, white) 0%, color-mix(in srgb, var(--m3-secondary-container) 0%, white) 75%),
+    linear-gradient(145deg, var(--m3-primary-container) 0%, var(--m3-surface-variant) 52%, var(--m3-secondary-container) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38);
+}
+
+/* Task Completion bottom tile gradient (M3 green) */
+.completion-tile-bg {
+  background:
+    radial-gradient(95% 80% at 20% 15%, color-mix(in srgb, var(--m3-secondary) 92%, white) 0%, color-mix(in srgb, var(--m3-secondary) 0%, white) 75%),
+    radial-gradient(95% 80% at 85% 90%, color-mix(in srgb, var(--m3-primary) 88%, white) 0%, color-mix(in srgb, var(--m3-primary) 0%, white) 75%),
+    linear-gradient(148deg, var(--m3-secondary-container) 0%, var(--m3-surface-variant) 52%, var(--m3-primary-container) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38);
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(31, 33, 32, 0.14);
+  border-radius: 9999px;
+}
+
+/* ── Material 3 · Domain UI (M3 tokens, plain CSS — Tailwind v4 safe) ── */
+/* WarehouseFlow radius tokens: buttons rounded-full (pill), cards rounded-lg (0.5rem) */
+.m3-btn-primary {
+  background-color: var(--m3-primary);
+  color: var(--m3-on-primary);
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  padding: 0.4rem 1rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  line-height: 1.25;
+  transition: filter 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+}
+.m3-btn-primary:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--m3-primary) 26%, transparent);
+}
+.m3-btn-primary:active {
+  transform: translateY(1px);
+}
+
+.m3-btn-tonal {
+  background-color: var(--m3-secondary-container);
+  color: var(--m3-on-secondary-container);
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  padding: 0.4rem 1rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+  transition: filter 0.15s ease;
+}
+.m3-btn-tonal:hover {
+  filter: brightness(1.03);
+}
+
+.m3-btn-outline {
+  background-color: transparent;
+  color: var(--m3-primary);
+  border: 1px solid var(--m3-outline);
+  border-radius: 9999px;
+  padding: 0.4rem 1rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+  transition: background-color 0.15s ease;
+}
+.m3-btn-outline:hover {
+  background-color: var(--m3-primary-container);
+}
+
+.m3-card {
+  background-color: var(--m3-surface-container-low);
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: 0.5rem;
+  color: var(--m3-on-surface);
+}
+
+.m3-chip-ok {
+  background-color: var(--m3-primary-container);
+  color: var(--m3-on-primary-container);
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: 9999px;
+  padding: 0.1rem 0.6rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.m3-chip-warn {
+  background-color: var(--m3-error-container);
+  color: var(--m3-on-error-container);
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: 9999px;
+  padding: 0.1rem 0.6rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.m3-input {
+  background-color: var(--m3-surface);
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: 9999px;
+  color: var(--m3-on-surface);
+  padding: 0.5rem 0.9rem;
+  font-size: 0.8rem;
+  outline: none;
+}
+.m3-input:focus {
+  border-color: var(--m3-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--m3-primary) 22%, transparent);
+}
+
+.m3-surface {
+  background-color: var(--m3-surface-container-low);
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: 0.5rem;
+  color: var(--m3-on-surface);
+}
+
+/* Accent helper classes for the light chrome surfaces (M3 green accents) */
+.m3-accent { color: var(--m3-primary); }
+.m3-accent-container { color: var(--m3-on-primary-container); }
+.m3-bg-accent { background-color: var(--m3-primary); color: var(--m3-on-primary); }
+.m3-bg-accent-soft { background-color: color-mix(in srgb, var(--m3-primary) 14%, white); }
+.m3-border-accent { border-color: var(--m3-primary); }
+.m3-border-outline { border-color: var(--m3-outline-variant); }
+.m3-hover-soft:hover { background-color: color-mix(in srgb, var(--m3-primary) 12%, white); }
