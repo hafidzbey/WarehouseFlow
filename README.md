@@ -4,6 +4,8 @@
 
 **Real-Time 3D Autonomous Mobile Robot (AMR) Warehouse Operations & Fleet Telemetry Platform**
 
+**Live Demo:** https://warehouseflow-flame.vercel.app (frontend demo with sample data; demo account on login page where shown)
+
 ![React](https://img.shields.io/badge/React-19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 ![Three.js](https://img.shields.io/badge/Three.js-WebGL-000000?style=for-the-badge&logo=threedotjs&logoColor=white)
