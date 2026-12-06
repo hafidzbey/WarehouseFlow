@@ -8,6 +8,7 @@ import { TopBar } from './components/TopBar';
 import { domainConfig } from './config/domainConfig';
 import { TopRobotsCard } from './components/TopRobotsCard';
 import { WarehouseCanvas, WarehouseCanvasHandle } from './components/WarehouseCanvas';
+import { DEMO_USER, getDemoDashboard } from './demo/demoDashboard';
 import {
   ActivityColumn,
   AuthSetupStatus,
@@ -47,6 +48,7 @@ export default function App() {
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [setupStatus, setSetupStatus] = useState<AuthSetupStatus | null>(null);
+  const [isDemoMode, setIsDemoMode] = useState(false);
 
   const warehouseRef = useRef<WarehouseCanvasHandle | null>(null);
 
@@ -67,7 +69,7 @@ export default function App() {
   const fetchDashboardData = useCallback(
     async (tokenOverride?: string) => {
       const activeToken = tokenOverride ?? authToken;
-      if (!activeToken) return;
+      if (!activeToken || isDemoMode) return;
       try {
         const params = new URLSearchParams({ zone, dateRange });
         const res = await fetch(`/api/dashboard?${params.toString()}`, {
@@ -92,7 +94,7 @@ export default function App() {
         // Preserve last valid frame if transient network error occurs
       }
     },
-    [zone, dateRange, authToken]
+    [zone, dateRange, authToken, isDemoMode]
   );
 
   useEffect(() => {
@@ -108,7 +110,7 @@ export default function App() {
   }, [fetchSetupStatus, fetchDashboardData, authToken]);
 
   useEffect(() => {
-    if (!isLive) return;
+    if (!isLive || isDemoMode) return;
     const timer = window.setInterval(() => {
       if (setupStatus?.dbConnected) {
         if (authToken) {
@@ -123,7 +125,7 @@ export default function App() {
       }
     }, 10000);
     return () => window.clearInterval(timer);
-  }, [isLive, setupStatus?.dbConnected, authToken, fetchDashboardData, fetchSetupStatus]);
+  }, [isLive, isDemoMode, setupStatus?.dbConnected, authToken, fetchDashboardData, fetchSetupStatus]);
 
   const filteredRobots = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -142,6 +144,10 @@ export default function App() {
   );
 
   const handleAcknowledgeAlert = async (id: number) => {
+    if (isDemoMode) {
+      setAlerts((prev) => prev.map((a) => (a.id === id ? { ...a, acknowledged: true } : a)));
+      return;
+    }
     if (!authToken) return;
     try {
       const res = await fetch(`/api/alerts/${id}/acknowledge`, {
@@ -156,7 +162,20 @@ export default function App() {
     }
   };
 
+  const handleDemoLogin = () => {
+    const demo = getDemoDashboard();
+    setIsDemoMode(true);
+    setAuthToken(null);
+    setAuthUser(DEMO_USER);
+    setMetrics(demo.metrics);
+    setRobots(demo.robots);
+    setActivityColumns(demo.activityColumns);
+    setAlerts(demo.alerts);
+    setSelectedRobotId(demo.robots[0]?.id ?? 'AMR-024');
+  };
+
   const handleAuthSuccess = (token: string, user: AuthUser) => {
+    setIsDemoMode(false);
     setAuthToken(token);
     setAuthUser(user);
     void fetchSetupStatus();
@@ -174,6 +193,7 @@ export default function App() {
         // ignore
       }
     }
+    setIsDemoMode(false);
     setAuthToken(null);
     setAuthUser(null);
     setMetrics(EMPTY_METRICS);
@@ -236,9 +256,20 @@ export default function App() {
         authToken={authToken}
         setupStatus={setupStatus}
         onAuthSuccess={handleAuthSuccess}
+        isDemoMode={isDemoMode}
+        onDemoLogin={handleDemoLogin}
         onLogout={handleLogout}
         onDataRefresh={fetchDashboardData}
       />
+
+      {isDemoMode && (
+        <div
+          role="status"
+          className="mb-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-[12.5px] font-medium text-amber-900"
+        >
+          Demo mode — sample data, backend not connected. Signed in as demo@warehouseflow.local.
+        </div>
+      )}
 
       {/* Main Responsive Workspace Grid */}
       <main className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-[1fr_336px] gap-4">
@@ -362,7 +393,7 @@ export default function App() {
                 robots={filteredRobots}
                 selectedRobotId={selectedRobot?.id ?? null}
                 onSelectRobot={setSelectedRobotId}
-                isAuthenticated={Boolean(authToken)}
+                isAuthenticated={Boolean(authToken) || isDemoMode}
               />
               <RobotActivityCard
                 activeMissions={metrics.activeMissions}

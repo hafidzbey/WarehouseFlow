@@ -9,6 +9,7 @@ import {
   ZoneOption,
 } from '../types/fleet';
 import { domainConfig } from '../config/domainConfig';
+import { DEMO_EMAIL, DEMO_PASSWORD, isDemoCredentials } from '../demo/demoDashboard';
 
 interface TopBarProps {
   searchQuery: string;
@@ -24,6 +25,8 @@ interface TopBarProps {
   authToken: string | null;
   setupStatus: AuthSetupStatus | null;
   onAuthSuccess: (token: string, user: AuthUser) => void;
+  isDemoMode?: boolean;
+  onDemoLogin: () => void;
   onLogout: (allSessions?: boolean) => Promise<void>;
   onDataRefresh: () => Promise<void>;
 }
@@ -50,6 +53,8 @@ export function TopBar({
   authToken,
   setupStatus,
   onAuthSuccess,
+  isDemoMode = false,
+  onDemoLogin,
   onLogout,
   onDataRefresh,
 }: TopBarProps) {
@@ -113,8 +118,21 @@ export function TopBar({
       .catch(() => {});
   }, [profileOpen, authToken, isAdmin]);
 
+  const handleDemoLogin = () => {
+    setEmail(DEMO_EMAIL);
+    setPassword(DEMO_PASSWORD);
+    setAuthError(null);
+    onDemoLogin();
+    setProfileOpen(false);
+  };
+
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Frontend-only visitor demo: invented credentials, no backend account.
+    if (authTab === 'login' && isDemoCredentials(email, password)) {
+      handleDemoLogin();
+      return;
+    }
     setAuthError(null);
     setAuthBusy(true);
     try {
@@ -271,6 +289,22 @@ export function TopBar({
       setIngestFeedback('Ingest request error');
     }
   };
+
+  const demoLoginBox = (
+    <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-[11.5px] text-amber-900">
+      <p className="font-medium">Demo account: demo@warehouseflow.local / demo1234</p>
+      <p className="mt-0.5 text-amber-800">
+        Frontend demo login with sample data — no backend account needed.
+      </p>
+      <button
+        type="button"
+        onClick={handleDemoLogin}
+        className="mt-2 w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[12px] font-medium cursor-pointer transition-colors"
+      >
+        Use demo account
+      </button>
+    </div>
+  );
 
   return (
     <header className="relative z-30 flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-1 pt-0.5 pb-3">
@@ -441,7 +475,7 @@ export function TopBar({
 
           {profileOpen && (
             <div className="absolute right-0 mt-2 w-[320px] rounded-2xl bg-white/95 border border-white shadow-[0_18px_42px_rgba(20,24,18,0.15)] p-3.5 z-50 text-[#212422] max-h-[82vh] overflow-y-auto">
-              {!setupStatus?.dbConnected ? (
+              {!setupStatus?.dbConnected && !authUser ? (
                 <div className="text-[12px] space-y-1.5">
                   <div className="font-semibold text-[#1f2120]">PostgreSQL Connection Pending</div>
                   <p className="text-[#666963] text-[11.5px] leading-relaxed">
@@ -455,6 +489,7 @@ export function TopBar({
                       {setupStatus.error}
                     </p>
                   )}
+                  {demoLoginBox}
                 </div>
               ) : authUser ? (
                 <div className="space-y-3">
@@ -637,6 +672,9 @@ export function TopBar({
                     </>
                   ) : (
                     <p className="text-[11px] text-[#666963] leading-relaxed">
+                      {isDemoMode
+                        ? 'Demo mode — sample data only. '
+                        : ''}
                       Signed in with <span className="font-semibold">{authUser.role}</span> permissions.
                       {canMutate
                         ? ' You can acknowledge fleet alerts and update robot status.'
@@ -648,7 +686,7 @@ export function TopBar({
                 <form onSubmit={(e) => void handleAuthSubmit(e)} className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[12.5px] font-semibold">
-                      {setupStatus.needsBootstrap
+                      {setupStatus?.needsBootstrap
                         ? 'Claim Initial Admin Account'
                         : authTab === 'passcode'
                           ? 'Admin Passcode Sign In'
@@ -656,9 +694,9 @@ export function TopBar({
                             ? 'Create Viewer Account'
                             : 'Operator Sign In'}
                     </span>
-                    {!setupStatus.needsBootstrap && (
+                    {!setupStatus?.needsBootstrap && (
                       <div className="flex items-center gap-2 text-[11px]">
-                        {setupStatus.hasPasscodeEnv && (
+                        {setupStatus?.hasPasscodeEnv && (
                           <button
                             type="button"
                             onClick={() => {
@@ -670,7 +708,7 @@ export function TopBar({
                             {authTab === 'passcode' ? 'Email Login' : 'Passcode'}
                           </button>
                         )}
-                        {setupStatus.allowPublicRegistration && (
+                        {setupStatus?.allowPublicRegistration && (
                           <button
                             type="button"
                             onClick={() => {
@@ -686,7 +724,7 @@ export function TopBar({
                     )}
                   </div>
 
-                  {authTab === 'passcode' && !setupStatus.needsBootstrap ? (
+                  {authTab === 'passcode' && !setupStatus?.needsBootstrap ? (
                     <input
                       type="password"
                       required
@@ -697,7 +735,7 @@ export function TopBar({
                     />
                   ) : (
                     <>
-                      {(setupStatus.needsBootstrap || authTab === 'register') && (
+                      {(setupStatus?.needsBootstrap || authTab === 'register') && (
                         <input
                           type="text"
                           required
@@ -720,11 +758,11 @@ export function TopBar({
                       <input
                         type="password"
                         required
-                        minLength={setupStatus.needsBootstrap || authTab === 'register' ? 8 : 1}
+                        minLength={setupStatus?.needsBootstrap || authTab === 'register' ? 8 : 1}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder={
-                          setupStatus.needsBootstrap || authTab === 'register'
+                          setupStatus?.needsBootstrap || authTab === 'register'
                             ? 'Password (min 8 chars)'
                             : 'Password'
                         }
@@ -742,12 +780,13 @@ export function TopBar({
                   >
                     {authBusy
                       ? 'Authenticating...'
-                      : setupStatus.needsBootstrap
+                      : setupStatus?.needsBootstrap
                         ? 'Claim Admin & Sign In'
                         : authTab === 'register'
                           ? 'Register'
                           : 'Sign In'}
                   </button>
+                  {demoLoginBox}
                 </form>
               )}
             </div>
