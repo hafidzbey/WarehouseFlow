@@ -1,6 +1,7 @@
 import { Maximize2, Minimize2, Minus, Plus, Rotate3d } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AmrOverviewCard } from './components/AmrOverviewCard';
+import { FleetUtilizationCard, type FleetUtilization } from './components/FleetUtilizationCard';
 import { ProductionOverviewCard } from './components/ProductionOverviewCard';
 import { RobotActivityCard } from './components/RobotActivityCard';
 import { SideRail } from './components/SideRail';
@@ -43,6 +44,7 @@ export default function App() {
   const [metrics, setMetrics] = useState<ZoneMetrics>(EMPTY_METRICS);
   const [activityColumns, setActivityColumns] = useState<ActivityColumn[]>([]);
   const [alerts, setAlerts] = useState<FleetAlert[]>([]);
+  const [utilization, setUtilization] = useState<FleetUtilization | null>(null);
 
   // Auth Bearer token strictly kept in React memory (never localStorage/sessionStorage)
   const [authToken, setAuthToken] = useState<string | null>(null);
@@ -72,9 +74,14 @@ export default function App() {
       if (!activeToken || isDemoMode) return;
       try {
         const params = new URLSearchParams({ zone, dateRange });
-        const res = await fetch(`/api/dashboard?${params.toString()}`, {
-          headers: { Authorization: `Bearer ${activeToken}` },
-        });
+        const [res, utilRes] = await Promise.all([
+          fetch(`/api/dashboard?${params.toString()}`, {
+            headers: { Authorization: `Bearer ${activeToken}` },
+          }),
+          fetch('/api/analytics/utilization', {
+            headers: { Authorization: `Bearer ${activeToken}` },
+          }),
+        ]);
         if (res.status === 401) {
           setAuthToken(null);
           setAuthUser(null);
@@ -82,14 +89,19 @@ export default function App() {
           setRobots([]);
           setActivityColumns([]);
           setAlerts([]);
+          setUtilization(null);
           return;
         }
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data.metrics) setMetrics(data.metrics);
-        if (Array.isArray(data.robots)) setRobots(data.robots);
-        if (Array.isArray(data.activityColumns)) setActivityColumns(data.activityColumns);
-        if (Array.isArray(data.alerts)) setAlerts(data.alerts);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.metrics) setMetrics(data.metrics);
+          if (Array.isArray(data.robots)) setRobots(data.robots);
+          if (Array.isArray(data.activityColumns)) setActivityColumns(data.activityColumns);
+          if (Array.isArray(data.alerts)) setAlerts(data.alerts);
+        }
+        if (utilRes.ok) {
+          setUtilization((await utilRes.json()) as FleetUtilization);
+        }
       } catch {
         // Preserve last valid frame if transient network error occurs
       }
@@ -172,6 +184,46 @@ export default function App() {
     setActivityColumns(demo.activityColumns);
     setAlerts(demo.alerts);
     setSelectedRobotId(demo.robots[0]?.id ?? 'AMR-024');
+
+    // Derive utilization analytics locally so the card stays useful in demo mode.
+    const roster = demo.robots;
+    const total = roster.length;
+    const statusCounts = new Map<string, number>();
+    for (const r of roster) {
+      statusCounts.set(r.status, (statusCounts.get(r.status) ?? 0) + 1);
+    }
+    const carrying = roster.filter((r) => r.hasCargo).length;
+    setUtilization({
+      totalRobots: total,
+      statusDistribution: [...statusCounts.entries()]
+        .map(([status, count]) => ({
+          status,
+          count,
+          pct: total ? Math.round((count / total) * 1000) / 10 : 0,
+        }))
+        .sort((a, b) => b.count - a.count || a.status.localeCompare(b.status)),
+      cargo: {
+        carrying,
+        idle: total - carrying,
+        utilizationPct: total ? Math.round((carrying / total) * 1000) / 10 : 0,
+      },
+      battery: {
+        avgHealth: total
+          ? Math.round(roster.reduce((s, r) => s + r.batteryHealth, 0) / total)
+          : 0,
+        lowHealthCount: roster.filter((r) => r.batteryHealth < 30).length,
+      },
+      topPerformers: [...roster]
+        .sort((a, b) => b.efficiency - a.efficiency)
+        .slice(0, 5)
+        .map((r) => ({
+          id: r.id,
+          zoneName: r.role,
+          efficiency: r.efficiency,
+          completedTasks: r.completedTasks,
+          status: r.status,
+        })),
+    });
   };
 
   const handleAuthSuccess = (token: string, user: AuthUser) => {
@@ -200,6 +252,7 @@ export default function App() {
     setRobots([]);
     setActivityColumns([]);
     setAlerts([]);
+    setUtilization(null);
     void fetchSetupStatus();
   };
 
@@ -409,6 +462,7 @@ export default function App() {
             metrics={metrics}
             onExpand={() => setActiveSection('telemetry')}
           />
+          <FleetUtilizationCard utilization={utilization} />
           <AmrOverviewCard robot={selectedRobot} />
         </div>
       </main>

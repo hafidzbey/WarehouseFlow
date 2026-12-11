@@ -277,6 +277,90 @@ dashboardRouter.patch(
   }
 );
 
+// Fleet utilization analytics: derives operational insight from the live robot
+// roster without extra tables. Complements /dashboard (point-in-time snapshot)
+// with distribution + capacity signals useful for staffing and charging-plan
+// decisions. All figures are computed server-side so the client stays thin.
+dashboardRouter.get('/analytics/utilization', requireReadAuth, async (req: AuthenticatedRequest, res) => {
+  const db = req.db!;
+
+  try {
+    const roster = await db
+      .select({
+        id: robots.id,
+        zoneName: robots.zoneName,
+        status: robots.status,
+        efficiency: robots.efficiency,
+        completedTasks: robots.completedTasks,
+        batteryHealth: robots.batteryHealth,
+        hasCargo: robots.hasCargo,
+      })
+      .from(robots)
+      .orderBy(desc(robots.efficiency), asc(robots.id));
+
+    const total = roster.length;
+
+    if (total === 0) {
+      res.json({
+        dataSource: 'postgresql',
+        totalRobots: 0,
+        statusDistribution: [],
+        cargo: { carrying: 0, idle: 0, utilizationPct: 0 },
+        battery: { avgHealth: 0, lowHealthCount: 0 },
+        topPerformers: [],
+        generatedAt: new Date().toISOString(),
+      });
+      return;
+    }
+
+    // Group robots by operational status, preserving a stable descending count.
+    const statusCounts = new Map<string, number>();
+    for (const r of roster) {
+      statusCounts.set(r.status, (statusCounts.get(r.status) ?? 0) + 1);
+    }
+    const statusDistribution = [...statusCounts.entries()]
+      .map(([status, count]) => ({
+        status,
+        count,
+        pct: Math.round((count / total) * 1000) / 10,
+      }))
+      .sort((a, b) => b.count - a.count || a.status.localeCompare(b.status));
+
+    const carrying = roster.filter((r) => r.hasCargo).length;
+    const avgBattery = Math.round(
+      roster.reduce((sum, r) => sum + r.batteryHealth, 0) / total
+    );
+    const lowBattery = roster.filter((r) => r.batteryHealth < 30).length;
+
+    res.json({
+      dataSource: 'postgresql',
+      totalRobots: total,
+      statusDistribution,
+      cargo: {
+        carrying,
+        idle: total - carrying,
+        utilizationPct: Math.round((carrying / total) * 1000) / 10,
+      },
+      battery: { avgHealth: avgBattery, lowHealthCount: lowBattery },
+      topPerformers: roster.slice(0, 5).map((r) => ({
+        id: r.id,
+        zoneName: r.zoneName,
+        efficiency: r.efficiency,
+        completedTasks: r.completedTasks,
+        status: r.status,
+      })),
+      generatedAt: new Date().toISOString(),
+    });
+  } catch (err) {
+    const { message, isConnectionError } = extractDbErrorMessage(err);
+    res.status(isConnectionError ? 503 : 500).json({
+      error: isConnectionError
+        ? `PostgreSQL unavailable: ${message}`
+        : 'Failed to compute fleet utilization analytics',
+    });
+  }
+});
+
 dashboardRouter.get('/export', requireUserAuth, async (req: AuthenticatedRequest, res) => {
   const parsed = dashboardQuerySchema.safeParse(req.query);
   if (!parsed.success) {
